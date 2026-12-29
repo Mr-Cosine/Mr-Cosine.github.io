@@ -1,20 +1,17 @@
 // All songs needed to be loaded
-class Album {
+export class Album {
     constructor (title, songs) {
         this.title = title;
         this.songs = songs;
     }
 }
-const work = new Album("Andy's work", ["Winter_warmth", "Bio", "Passion", "Trance"]);
-const LIBRARY = [work];
-const MUSIC_DIR = 'asset/musics/charts/';   // from the path where this .js file is at
 
 let CURRENT_ALBUM = null;
 
 // Fetch + parse one chart JSON by name.
-async function loadTrack(name) {
+async function loadTrack(name, CHART_DIR) {
     const file = name.endsWith('.json') ? name : name + '.json';
-    const jsonPath = new URL(MUSIC_DIR + encodeURIComponent(file), location.href);
+    const jsonPath = new URL(CHART_DIR + encodeURIComponent(file), location.href);
     const res = await fetch(jsonPath);
     if (!res.ok) throw new Error(`${res.status} ${res.statusText} (${jsonPath})`);
     const json = await res.json();
@@ -167,9 +164,10 @@ class Visualizer {
     }
 }
 
-class MP3 {
-    constructor(doc) {
+export class MP3 {
+    constructor(doc, library) {
         this.doc = doc;
+        
         this.html = {
             expanded: `
             <style>
@@ -432,7 +430,8 @@ class MP3 {
             </button>
             `
         }
-        
+        this.library = library;
+
         this.playConfig = {
             FPS: 0,
             FRAME_MS: 0,
@@ -444,7 +443,7 @@ class MP3 {
         this.audio.addEventListener('ended', () => this.pause());   // track finished: reset play state, stop bars
 
         this.albumListOpen = false;         // album list showing instead of the bars
-        this.albumIndex = 0;                // position in LIBRARY
+        this.albumIndex = 0;                // position in this.library
 
         this.playStat = {
             index: 0,                       // position in this.tracks
@@ -480,11 +479,8 @@ class MP3 {
     // Open & close logic
     activator() { this.expand(); }
     deactivator(eventData) { 
-        if (eventData.composedPath().includes(this.host) 
-            && !eventData.composedPath().includes(this.root.getElementById('play'))
-            && !eventData.composedPath().includes(this.root.getElementById('prev'))
-            && !eventData.composedPath().includes(this.root.getElementById('next'))
-            ) this.collapse(); 
+        if (eventData.target.closest('button')) return;   // fast clicks on a button are not a close request
+        this.collapse();
     }
 
     collapse() {
@@ -572,9 +568,9 @@ class MP3 {
     }
 
     // Songs
-    async loadSongs() {
-        const songs = LIBRARY[this.albumIndex].songs;
-        const songsLoaded = await Promise.all(songs.map(name => loadTrack(name)));
+    async loadSongs(chartDir) {
+        const songs = this.library[this.albumIndex].songs;
+        const songsLoaded = await Promise.all(songs.map(name => loadTrack(name, chartDir)));
 
         for (let song of songsLoaded) {
             if (song.bar_count != this.visualizer.barCount)
@@ -616,7 +612,7 @@ class MP3 {
 
     renderAlbum() {
         const name = this.root.getElementById('albumName');
-        if (name) name.textContent = LIBRARY[this.albumIndex]?.title ?? '';
+        if (name) name.textContent = this.library[this.albumIndex]?.title ?? '';
         if (this.albumListOpen) this.renderAlbumList();
     }
  
@@ -624,7 +620,7 @@ class MP3 {
         const list = this.root.getElementById('albums');
         if (!list) return;
         list.replaceChildren();
-        LIBRARY.forEach((album, i) => {
+        this.library.forEach((album, i) => {
             const n = album.songs.length;
             const row = this.doc.createElement('button');
             row.className = 'album-row' + (i === this.albumIndex ? ' current' : '');
@@ -729,7 +725,3 @@ class MP3 {
     // Add to document
     appendToDoc() { this.doc.body.appendChild(this.host); }
 };
-
-let mp3 = new MP3(document);
-mp3.appendToDoc();
-mp3.loadSongs().catch(console.warn);

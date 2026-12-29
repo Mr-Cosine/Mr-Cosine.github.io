@@ -487,12 +487,25 @@
         })();
     </script>
 
-    <script src="secret.js" defer></script>
-    <script src="findme.js" defer></script>
+    <script type="module" src="secret.js"></script>
+    <script type="module" src="findme.js"></script>
     <script type="module" src="modelviewer.js"></script>
     <script src="camerareturn.js" defer></script>
     <script src="optimization.js" defer></script>
     <script src="toggleView.js" defer></script>
-    <script src="mp3.js"></script>
+    <script type="module" src="mp3.js"></script>
+    <script>
+        import Album from './mp3.js';
+        import MP3 from './mp3.js';
+        
+        const work = new Album("Andy's work", ["Winter_warmth", "Bio", "Passion", "Trance", "Euphoria"]);
+        const LIBRARY = [work];
+        const CHART_DIR = 'asset/musics/charts/';   // from the path where this .js file is at
+
+        let mp3 = new MP3(document, LIBRARY);
+        mp3.appendToDoc();
+        mp3.loadSongs(CHART_DIR).catch(console.warn);
+    </script>
+
 </body>
 </html>
