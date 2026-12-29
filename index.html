@@ -494,10 +494,10 @@
     <script src="optimization.js" defer></script>
     <script src="toggleView.js" defer></script>
     <script type="module" src="mp3.js"></script>
-    <script>
-        import Album from './mp3.js';
-        import MP3 from './mp3.js';
-        
+    <script type="module">
+        import {Album} from './mp3.js';
+        import {MP3} from './mp3.js';
+
         const work = new Album("Andy's work", ["Winter_warmth", "Bio", "Passion", "Trance", "Euphoria"]);
         const LIBRARY = [work];
         const CHART_DIR = 'asset/musics/charts/';   // from the path where this .js file is at
